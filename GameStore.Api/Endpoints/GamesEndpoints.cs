@@ -59,7 +59,8 @@ namespace GameStore.Api.Endpoints
             }
            
                 return Results.CreatedAtRoute(GetGameEndPointName, new { id = createdGame.Id }, createdGame);
-            });
+            }).RequireAuthorization();// only callers with a valid token may create
+
 
             // PUT /games/1
             group.MapPut("/{id}", async(int id, UpdateGameDTO updatedGame, IGamesService gamesService) => // here we have two params in handler,
@@ -76,14 +77,15 @@ namespace GameStore.Api.Endpoints
                     UpdateGameResult.InvalidGenre => Results.BadRequest($"Genre with id {updatedGame.GenreId} does not exist."),
                     _ => Results.NoContent()
                 };
-            });
+            });// only callers with a valid token may edit
 
             // DELETE /games/1
             group.MapDelete("/{id}",async (int id, IGamesService gamesService) =>
             {
                 var deleted = await gamesService.DeleteGameAsync(id);
                 return deleted ? Results.NoContent() : Results.NotFound();
-            });
+            }).RequireAuthorization();// only callers with a valid token may delete
+
         }
     }
 }
