@@ -6,7 +6,9 @@ GET http://localhost:5250/games/4
 ###
 POST http://localhost:5250/games
 Content-Type: application/json
+Authorization: Bearer {{token}}
 // this line must be empty
+
 {
   "name": "super mario bros wonder",
   "genreId": 5,
@@ -16,6 +18,7 @@ Content-Type: application/json
 ###
 PUT http://localhost:5250/games/4
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
     "name": "super mario sisters",
@@ -26,7 +29,7 @@ Content-Type: application/json
 
 ###
 DELETE http://localhost:5250/games/4
-
+Authorization: Bearer {{token}}
 ###
 
 GET http://localhost:5250/genres

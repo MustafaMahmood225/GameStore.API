@@ -50,6 +50,13 @@ builder.AddGameStoreDb();
 // - Singleton:  A single instance is created once and shared by everyone for the app's lifetime.
 builder.Services.AddScoped<IGamesService, GamesService>();
 
+// Authentication: who is calling? Reads the JWT from "Authorization: Bearer <token>".
+// Its settings come from the "Authentication:Schemes:Bearer" config section.
+builder.Services.AddAuthentication().AddJwtBearer();
+
+// Authorization: is the caller allowed? Enforced by RequireAuthorization().
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 
@@ -68,6 +75,9 @@ app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+// First find out who is calling, then check what they may do. Both before the endpoints.
+app.UseAuthentication();
+app.UseAuthorization();
 
 
 if (app.Environment.IsDevelopment())
