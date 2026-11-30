@@ -77,7 +77,7 @@ namespace GameStore.Api.Endpoints
                     UpdateGameResult.InvalidGenre => Results.BadRequest($"Genre with id {updatedGame.GenreId} does not exist."),
                     _ => Results.NoContent()
                 };
-            });// only callers with a valid token may edit
+            }).RequireAuthorization();// only callers with a valid token may edit
 
             // DELETE /games/1
             group.MapDelete("/{id}",async (int id, IGamesService gamesService) =>

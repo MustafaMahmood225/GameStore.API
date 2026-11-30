@@ -4,6 +4,9 @@ using Scalar.AspNetCore;
 using Serilog;
 using GameStore.Api.Services;
 using GameStore.Api.ExceptionHandlers;
+using GameStore.Api.Auth;
+using Microsoft.IdentityModel.Tokens; // TokenValidationParameters, SymmetricSecurityKey
+using System.Text; // Encoding.UTF8
 
 // The builder object is used to configure services for the program.
 var builder = WebApplication.CreateBuilder(args);
@@ -50,9 +53,34 @@ builder.AddGameStoreDb();
 // - Singleton:  A single instance is created once and shared by everyone for the app's lifetime.
 builder.Services.AddScoped<IGamesService, GamesService>();
 
-// Authentication: who is calling? Reads the JWT from "Authorization: Bearer <token>".
-// Its settings come from the "Authentication:Schemes:Bearer" config section.
-builder.Services.AddAuthentication().AddJwtBearer();
+// Authentication: who is the caller? Enforced by RequireAuthentication().
+//GetSection("Jwt") finds the Jwt section. User-secrets are already merged in, so Key is included.
+//.Get<JwtOptions>() copies each value into the matching property. "Issuer" goes to Issuer, and so on. That's why the names had to match exactly.
+//?? throw ...: if the section doesn't exist at all, Get returns null. ?? means "if the left side is null, do the right side instead",
+//so the app stops immediately with a clear message rather than failing confusingly later.
+// Only accept tokens issued by and for GameStore.Api, signed with our Jwt:Key.
+var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+    ?? throw new InvalidOperationException("Missing JWT settings");
+
+if (jwtOptions.Key == "" || jwtOptions.Key == null)
+{
+    throw new InvalidOperationException("JWT key must not be empty or null");
+}
+
+// this will let other classes ask for JwtOptions in their constructor and get the values from appsettings.json using dependency injection
+builder.Services.Configure<JwtOptions>
+    (builder.Configuration.GetSection(JwtOptions.SectionName));
+
+
+builder.Services.AddAuthentication().AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidIssuer = jwtOptions.Issuer,
+        ValidAudience = jwtOptions.Audience,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key))
+    };
+});
 
 // Authorization: is the caller allowed? Enforced by RequireAuthorization().
 builder.Services.AddAuthorization();
