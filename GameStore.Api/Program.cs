@@ -7,6 +7,8 @@ using GameStore.Api.ExceptionHandlers;
 using GameStore.Api.Auth;
 using Microsoft.IdentityModel.Tokens; // TokenValidationParameters, SymmetricSecurityKey
 using System.Text; // Encoding.UTF8
+using Microsoft.AspNetCore.Identity;
+using GameStore.Api.Models; 
 
 // The builder object is used to configure services for the program.
 var builder = WebApplication.CreateBuilder(args);
@@ -54,6 +56,8 @@ builder.AddGameStoreDb();
 builder.Services.AddScoped<IGamesService, GamesService>();
 
 builder.Services.AddSingleton<ITokenService, TokenService>();
+
+builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 
 // Authentication: who is the caller?
 // Read the Jwt settings (Key comes from user-secrets). Stop at startup if they're missing.
