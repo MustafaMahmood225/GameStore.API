@@ -53,18 +53,17 @@ builder.AddGameStoreDb();
 // - Singleton:  A single instance is created once and shared by everyone for the app's lifetime.
 builder.Services.AddScoped<IGamesService, GamesService>();
 
-// Authentication: who is the caller? Enforced by RequireAuthentication().
-//GetSection("Jwt") finds the Jwt section. User-secrets are already merged in, so Key is included.
-//.Get<JwtOptions>() copies each value into the matching property. "Issuer" goes to Issuer, and so on. That's why the names had to match exactly.
-//?? throw ...: if the section doesn't exist at all, Get returns null. ?? means "if the left side is null, do the right side instead",
-//so the app stops immediately with a clear message rather than failing confusingly later.
-// Only accept tokens issued by and for GameStore.Api, signed with our Jwt:Key.
+builder.Services.AddSingleton<ITokenService, TokenService>();
+
+// Authentication: who is the caller?
+// Read the Jwt settings (Key comes from user-secrets). Stop at startup if they're missing.
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
     ?? throw new InvalidOperationException("Missing JWT settings");
 
-if (jwtOptions.Key == "" || jwtOptions.Key == null)
+// HS256 needs a key of at least 32 bytes.
+if (string.IsNullOrWhiteSpace(jwtOptions.Key) || Encoding.UTF8.GetBytes(jwtOptions.Key).Length < 32)
 {
-    throw new InvalidOperationException("JWT key must not be empty or null");
+    throw new InvalidOperationException("JWT key must be set and be at least 32 bytes long");
 }
 
 // this will let other classes ask for JwtOptions in their constructor and get the values from appsettings.json using dependency injection
@@ -117,6 +116,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapGamesEndpoints();
 app.MapGenresEndpoints();
+app.MapAuthEndpoints();
 
 app.MigrateDb();
 
