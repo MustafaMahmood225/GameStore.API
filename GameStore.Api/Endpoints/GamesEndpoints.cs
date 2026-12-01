@@ -1,5 +1,6 @@
 ﻿using GameStore.Api.Dtos;
 using GameStore.Api.Services;
+using GameStore.Api.Auth;
 // this file will contain our endpoints (GET,POST,etc)
 namespace GameStore.Api.Endpoints
 {
@@ -59,7 +60,7 @@ namespace GameStore.Api.Endpoints
             }
            
                 return Results.CreatedAtRoute(GetGameEndPointName, new { id = createdGame.Id }, createdGame);
-            }).RequireAuthorization();// only callers with a valid token may create
+            }).RequireAuthorization(Policies.AdminOnly); // only callers with the admin role may create
 
 
             // PUT /games/1
@@ -77,14 +78,14 @@ namespace GameStore.Api.Endpoints
                     UpdateGameResult.InvalidGenre => Results.BadRequest($"Genre with id {updatedGame.GenreId} does not exist."),
                     _ => Results.NoContent()
                 };
-            }).RequireAuthorization();// only callers with a valid token may edit
+            }).RequireAuthorization(Policies.AdminOnly); // only callers with the admin role may edit
 
             // DELETE /games/1
             group.MapDelete("/{id}",async (int id, IGamesService gamesService) =>
             {
                 var deleted = await gamesService.DeleteGameAsync(id);
                 return deleted ? Results.NoContent() : Results.NotFound();
-            }).RequireAuthorization();// only callers with a valid token may delete
+            }).RequireAuthorization(Policies.AdminOnly); // only callers with the admin role may delete
 
         }
     }
