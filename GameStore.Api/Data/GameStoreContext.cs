@@ -1,4 +1,5 @@
 ﻿using GameStore.Api.Models;
+using GameStore.Api.Auth;
 using Microsoft.EntityFrameworkCore;
 
 namespace GameStore.Api.Data
@@ -54,6 +55,11 @@ namespace GameStore.Api.Data
             modelBuilder.Entity<User>()
                 .HasIndex(user => user.Username)
                 .IsUnique();
+
+            modelBuilder.Entity<User>()
+                .Property(user => user.Role)
+                .HasMaxLength(20)
+                .HasDefaultValue(Roles.User); // Set default role to "User"
         }
     }
 }

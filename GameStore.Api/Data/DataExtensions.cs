@@ -1,5 +1,6 @@
 ﻿using GameStore.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using GameStore.Api.Auth;
 namespace GameStore.Api.Data
 // this code will automatically apply any pending db migration when app starts
 // saving us from having to run the command in cli everytime the db schema changes
@@ -13,7 +14,22 @@ namespace GameStore.Api.Data
             // keyword using means afterwards this is deleted from memory, important since this contains a database connection
             var dbContext =scope.ServiceProvider.GetRequiredService<GameStoreContext>();// this is to retrieve instance of dbcontext
             dbContext.Database.Migrate();
+
+            // Look in the settings for an admin username. If there is one, find that user in the database.
+            // If they exist and aren't an admin yet, make them an admin and save.
+            var adminUsername = app.Configuration["Admin:Username"];
+            if (!string.IsNullOrWhiteSpace(adminUsername))
+            {
+                var admin= dbContext.Users.FirstOrDefault(user => user.Username == adminUsername);
+                if (admin is not null && admin.Role != Roles.Admin)
+                {
+                    admin.Role = Roles.Admin;
+                    dbContext.SaveChanges();
+                }
+            }
         }
+
+        
 
         public static void AddGameStoreDb (this WebApplicationBuilder builder)
         {

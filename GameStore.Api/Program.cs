@@ -85,8 +85,10 @@ builder.Services.AddAuthentication().AddJwtBearer(options =>
     };
 });
 
-// Authorization: is the caller allowed? Enforced by RequireAuthorization().
-builder.Services.AddAuthorization();
+// Authorization: is the caller allowed? Policies are named rules endpoints can require.
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.AdminOnly, policy => policy.RequireRole(Roles.Admin));
+
 
 var app = builder.Build();
 
