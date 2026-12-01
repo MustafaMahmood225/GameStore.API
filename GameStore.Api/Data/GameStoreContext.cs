@@ -14,6 +14,9 @@ namespace GameStore.Api.Data
                                                  // the set basically says find the toold nedeed to work with game objects and hand them to games
 
         public DbSet<Genre> Genres => Set<Genre>();
+
+        public DbSet<User> Users => Set<User>();
+
         // WHY: OnModelCreating is where you describe how your C# classes map to database
         // columns. The Fluent API (the chained .Property(...).HasX() calls) is more powerful
         // than attributes and keeps database rules out of your model classes.
@@ -42,6 +45,14 @@ namespace GameStore.Api.Data
 
             modelBuilder.Entity<Genre>()
                 .HasIndex(genre => genre.Name)
+                .IsUnique();
+
+            modelBuilder.Entity<User>()
+                .Property(user => user.Username)
+                .HasMaxLength(50);
+
+            modelBuilder.Entity<User>()
+                .HasIndex(user => user.Username)
                 .IsUnique();
         }
     }
