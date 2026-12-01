@@ -7,6 +7,8 @@ A small REST API for managing a video game catalogue, built to learn .NET.
 ## Tech stack
 - .NET 10, ASP.NET Core minimal APIs
 - Entity Framework Core with SQLite
+- JWT bearer authentication with role-based authorization (User and Admin)
+- Passwords hashed with ASP.NET Core Identity's `PasswordHasher`
 - Serilog for logging (console + daily log files)
 - Scalar for interactive API docs
 - xUnit for unit tests, run against an in-memory SQLite database
@@ -15,22 +17,33 @@ A small REST API for managing a video game catalogue, built to learn .NET.
 ```bash
 git clone https://github.com/MustafaMahmood225/GameStore.Api.git
 cd GameStore.Api
+dotnet user-secrets set "Jwt:Key" "<a random string of at least 32 characters>" --project GameStore.Api
+dotnet user-secrets set "Admin:Username" "<the username you will register>" --project GameStore.Api
 dotnet run --project GameStore.Api
 ```
+
+- `Jwt:Key` is **required**. It signs the login tokens. The app refuses to start if it is missing
+  or shorter than 32 bytes. One way to generate one: `openssl rand -base64 48`.
+- `Admin:Username` is optional. On startup, the user with this username is promoted to Admin.
+  Without it nobody can create, edit or delete games.
+- User secrets are stored outside the repo, so they are never committed.
+
 The database is created and migrated automatically on startup, and five genres are seeded
 (Fighting, RPG, Platformer, Racing, Sports).
 
 In Development, interactive API docs are available at `http://localhost:5250/scalar`.
 
 ## Endpoints
-| Method | Route | Description | Success |
-|---|---|---|---|
-| GET | /games | List games (paged, with optional search and filter, see below) | 200 |
-| GET | /games/{id} | Get one game | 200 |
-| POST | /games | Create a game | 201, with a `Location` header |
-| PUT | /games/{id} | Update a game | 204 |
-| DELETE | /games/{id} | Delete a game | 204 |
-| GET | /genres | List all genres | 200 |
+| Method | Route | Description | Auth | Success |
+|---|---|---|---|---|
+| POST | /auth/register | Create an account (always role User) | None | 201 |
+| POST | /auth/login | Log in and get a JWT | None | 200, with `{ "token": "..." }` |
+| GET | /games | List games (paged, with optional search and filter, see below) | None | 200 |
+| GET | /games/{id} | Get one game | None | 200 |
+| POST | /games | Create a game | Admin | 201, with a `Location` header |
+| PUT | /games/{id} | Update a game | Admin | 204 |
+| DELETE | /games/{id} | Delete a game | Admin | 204 |
+| GET | /genres | List all genres | None | 200 |
 
 ### Listing games
 
@@ -83,15 +96,67 @@ The response includes the games plus paging information:
 Rules: `name` is required and at most 50 characters, `price` must be between 0.01 and 1000,
 and `genreId` must be an existing genre.
 
+## Authentication and roles
+
+### 1. Register
+
+`POST /auth/register` with:
+
+```json
+{ "username": "player1", "password": "at-least-10-characters" }
+```
+
+The username must be at most 50 characters and unique. The password must be 10 to 100 characters.
+Passwords are stored only as salted hashes, never as plain text. New accounts always get the
+**User** role; the request cannot choose a role.
+
+### 2. Log in
+
+`POST /auth/login` with the same body returns a token:
+
+```json
+{ "token": "eyJhbGciOi..." }
+```
+
+The token is valid for 60 minutes.
+
+### 3. Send the token
+
+Add this header to every request that needs authorization:
+
+```
+Authorization: Bearer <token>
+```
+
+The API doesn't remember logins between requests, so the header is needed every time.
+
+### Roles
+
+| Role | Can do |
+|---|---|
+| User | Read games and genres |
+| Admin | Everything a User can, plus create, edit and delete games |
+
+The first Admin is set with the `Admin:Username` user secret (see Getting started). The role is
+stored inside the token, so after a user's role changes they must **log in again** to get a token
+with the new role.
+
 ## Error responses
 
 | Situation | Status | Body |
 |---|---|---|
 | A query value that isn't a number, e.g. `?genreId=abc` | 400 | Problem details JSON (`"title": "Invalid request"`) |
 | Broken JSON in a POST or PUT body | 400 | Problem details JSON (`"title": "Invalid request"`) |
-| A body rule is broken (empty name, name too long, price out of range) | 400 | Validation problem JSON with an `errors` list naming the field |
+| A body rule is broken (empty name, name too long, price out of range, password too short) | 400 | Validation problem JSON with an `errors` list naming the field |
 | `genreId` doesn't exist on POST or PUT | 400 | A message: `Genre with id X does not exist.` |
+| No token, or an invalid or expired one, on POST, PUT or DELETE `/games` | 401 | Empty |
+| Logged in, but not an Admin, on POST, PUT or DELETE `/games` | 403 | Empty |
+| Wrong username or password on login | 401 | Empty (the same for both, so usernames can't be guessed) |
+| Username already taken on register | 409 | A message: `user already exists` |
 | No game with that id on GET, PUT or DELETE | 404 | Problem details JSON |
+
+The authorization check runs before the endpoint, so a User who sends `PUT /games/999` gets 403,
+not 404.
 
 Example:
 
@@ -121,10 +186,11 @@ SQLite database, so tests never touch `GameStore.db` or affect each other.
 | Folder | Contains |
 |---|---|
 | `GameStore.Api/Endpoints` | Route definitions. They read the request and choose the status code |
+| `GameStore.Api/Auth` | JWT settings, `TokenService`, and the `Roles` and `Policies` names |
 | `GameStore.Api/Services` | `GamesService`: queries, rules and logging, with no HTTP code |
 | `GameStore.Api/Dtos` | The shapes of request and response bodies |
-| `GameStore.Api/Models` | The database entities (`Game`, `Genre`) |
-| `GameStore.Api/Data` | The EF Core `DbContext`, migrations and seeding |
+| `GameStore.Api/Models` | The database entities (`Game`, `Genre`, `User`) |
+| `GameStore.Api/Data` | The EF Core `DbContext`, migrations, seeding and the admin promotion |
 | `GameStore.Api/ExceptionHandlers` | Turns unreadable requests into 400 responses instead of 500 |
 | `GameStore.Api.Tests` | xUnit unit tests |
 
