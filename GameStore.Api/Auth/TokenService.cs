@@ -8,7 +8,7 @@ namespace GameStore.Api.Auth
     // create signed JWTs for users who logged in
     public class TokenService(IOptions<JwtOptions> options) : ITokenService
     {
-        public string CreateToken(string username)
+        public string CreateToken(string username,string role)
         {
             var jwt = options.Value;
 
@@ -23,6 +23,7 @@ namespace GameStore.Api.Auth
                     [
                     new Claim(JwtRegisteredClaimNames.Sub, username), // who the token is about
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()), // unique id for this token
+                    new Claim(ClaimTypes.Role, role) // add the user's role as a claim
                     ]),
                 Expires = DateTime.UtcNow.AddMinutes(jwt.ExpiryMinutes),
                 SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature)

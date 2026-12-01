@@ -32,7 +32,7 @@ namespace GameStore.Api.Endpoints
                     return Results.Unauthorized();
                 }
 
-                var token = tokenService.CreateToken(request.Username);
+                var token = tokenService.CreateToken(request.Username, user.Role);
                 return Results.Ok(new LoginResponseDTO(token));
             });
 
