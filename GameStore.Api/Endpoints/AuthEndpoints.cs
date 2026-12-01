@@ -46,7 +46,7 @@ namespace GameStore.Api.Endpoints
                 }
 
                 // create the user then hash the password
-                var user = new User { Username = request.Username, PasswordHash = string.Empty };
+                var user = new User { Username = request.Username, PasswordHash = string.Empty, Role = Roles.User };
                 user.PasswordHash = hasher.HashPassword(user, request.Password);
 
                 // save to DB
