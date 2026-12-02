@@ -38,7 +38,12 @@ builder.Services.AddProblemDetails();
 // Without this line the class exists but nothing ever calls it.
 builder.Services.AddExceptionHandler<BadHttpRequestExceptionHandler>();
 
+
+// this will add the capability to cache data in memory, which is useful for caching frequently accessed data like genre lists,
+builder.Services.AddMemoryCache();
+
 builder.AddGameStoreDb();
+
 
 // Tells dependency injection "when something asks for IGamesService, create a
 // GamesService". AddScoped means one instance per HTTP request, which is required
