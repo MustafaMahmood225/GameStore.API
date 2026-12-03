@@ -11,7 +11,7 @@ namespace GameStore.Api.Services
     // ILogger<GamesService> works here because this is a normal class, not a static one.
     public class GamesService(GameStoreContext dbContext, ILogger<GamesService> logger) : IGamesService
     {
-        public async Task<PagedResponse<GameSummaryDTO>> GetGamesAsync(int page, int pageSize, string? name, int? genreId)
+        public async Task<PagedResponse<GameSummaryDTO>> GetGamesAsync(int page, int pageSize, string? name, int? genreId, string? sortBy = null)
         {
             // WHY: Never trust client input. page 0 or -3 would make Skip((page - 1) * pageSize)
             // negative, and pageSize 1,000,000 would defeat the point of paging.
@@ -44,15 +44,22 @@ namespace GameStore.Api.Services
             //CountAsync runs SELECT COUNT(*) so the client knows the total across all pages.
             var totalCount = await query.CountAsync();
 
-            var games = await query
+            // Pick the order from ?sortBy=. ThenBy(Id) breaks ties so paging stays stable.
+            var orderedQuery = sortBy?.ToLower() switch
+            {
+                "name" => query.OrderBy(game => game.Name).ThenBy(game => game.Id),
+                "releasedate" => query.OrderBy(game => game.ReleaseDate).ThenBy(game => game.Id),
+                _ => query.OrderBy(game => game.Id) // default ordering by Id
+            };
 
-            //Paging needs a stable order. Ordering by Id means each game appears on
-            // exactly one page.
-            .OrderBy(game => game.Id)
+            var games = await orderedQuery
+
+            
 
             // WHY: Page 1 skips 0 rows, page 2 skips pageSize rows, page 3 skips 2 * pageSize...
             .Skip((page - 1) * pageSize)
 
+    
             // WHY: Take limits how many rows come back. EF Core turns Skip and Take into SQL
             // (LIMIT and OFFSET in SQLite), so the database does the slicing and your app
             // never loads the extra rows.
@@ -66,6 +73,7 @@ namespace GameStore.Api.Services
             ))
         .AsNoTracking()// this will make query faster since program doesnt need to track this
         .ToListAsync();
+        
 
             return new PagedResponse<GameSummaryDTO>(games, page, pageSize, totalCount);
         }
