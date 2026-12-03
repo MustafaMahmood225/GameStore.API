@@ -38,6 +38,19 @@ namespace GameStore.Api.Data
                 .Property(game => game.Price)
                 .HasPrecision(18, 2);
 
+            modelBuilder.Entity<Game>()
+                .HasIndex(game => game.ReleaseDate);
+             // WHY: Indexing ReleaseDate makes sorting by it faster, which is important for
+             // the /games?sortBy=ReleaseDate endpoint.
+
+            modelBuilder.Entity<Game>()
+                .HasIndex(game => game.Name); // WHY: Indexing Name makes filtering by it faster, which is important for
+                                                 // the /games?sortBy=Name endpoint.
+
+            modelBuilder.Entity<Game>()
+                .HasIndex(game => new { game.GenreId, game.ReleaseDate }); // composite index for ReleaseDate and GenreId to make filtering by both faster
+                
+
             // WHY: Genre names should also have a limit, and a unique index stops two genres
             // with the same name from being inserted.
             modelBuilder.Entity<Genre>()

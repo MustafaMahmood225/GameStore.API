@@ -40,7 +40,11 @@ namespace GameStore.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GenreId");
+                    b.HasIndex("Name");
+
+                    b.HasIndex("ReleaseDate");
+
+                    b.HasIndex("GenreId", "ReleaseDate");
 
                     b.ToTable("Games");
                 });

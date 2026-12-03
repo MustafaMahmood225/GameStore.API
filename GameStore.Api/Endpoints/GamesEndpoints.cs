@@ -24,11 +24,11 @@ namespace GameStore.Api.Endpoints
             // so we can tell "client didn't send it" apart from "client sent a value". The default
             // "= null" is what keeps it optional. Example: GET /games?name=zel
             group.MapGet("/", async (IGamesService gamesService, int page = 1, int pageSize = 10,
-                string? name=null, int? genreId=null) => {
+                string? name=null, int? genreId=null, string? sortBy=null) => {
 
                     // The endpoint now only does HTTP work: read the query string, call the service,
                     // return the result. IGamesService is supplied by dependency injection.
-                    return await gamesService.GetGamesAsync(page, pageSize, name, genreId);
+                    return await gamesService.GetGamesAsync(page, pageSize, name, genreId, sortBy);
                 });
 
 
