@@ -6,7 +6,7 @@ namespace GameStore.Api.Services
     // (for example with a fake in tests) without changing the endpoints.
     public interface IGamesService
     {
-        Task<PagedResponse<GameSummaryDTO>> GetGamesAsync(int page, int pageSize, string? name, int? genreId);
+        Task<PagedResponse<GameSummaryDTO>> GetGamesAsync(int page, int pageSize, string? name, int? genreId,string? sortBy=null);
 
         // this will return null when game has this id
         Task<GameDetailsDTO?> GetGameByIdAsync(int id);
