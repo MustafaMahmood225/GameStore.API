@@ -33,8 +33,8 @@ builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
 
 
-// WHY: Registers the handler with dependency injection. UseExceptionHandler() (already
-// in your pipeline) finds every registered IExceptionHandler and calls them in order.
+// WHY: Registers the handler with dependency injection. UseExceptionHandler()
+//  finds every registered IExceptionHandler and calls them in order.
 // Without this line the class exists but nothing ever calls it.
 builder.Services.AddExceptionHandler<BadHttpRequestExceptionHandler>();
 
