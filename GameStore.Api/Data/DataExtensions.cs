@@ -35,7 +35,7 @@ namespace GameStore.Api.Data
         {
             var connString = builder.Configuration.GetConnectionString("GameStore"); // contains necessary info for establishing direct connection between application and database 
             
-            builder.Services.AddSqlite<GameStoreContext>(
+            builder.Services.AddNpgsql<GameStoreContext>( // PostgreSQL provider (Npgsql)
                 connString,// below is using data seeding to default values into genre table
                 optionsAction: options => options.UseSeeding((context, _) => // here we use _ to skip async operations
                 {

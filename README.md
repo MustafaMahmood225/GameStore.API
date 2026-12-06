@@ -6,30 +6,52 @@ A small REST API for managing a video game catalogue, built to learn .NET.
 
 ## Tech stack
 - .NET 10, ASP.NET Core minimal APIs
-- Entity Framework Core with SQLite
+- Entity Framework Core with PostgreSQL 17 (running in Docker)
 - JWT bearer authentication with role-based authorization (User and Admin)
 - Passwords hashed with ASP.NET Core Identity's `PasswordHasher`
 - Serilog for logging (console + daily log files)
 - Scalar for interactive API docs
-- xUnit for unit tests, run against an in-memory SQLite database
+- xUnit for unit tests, run against an in-memory SQLite database (fast, no Docker needed)
 
 ## Getting started
+
+### Prerequisites
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (runs the PostgreSQL database)
+
+### 1. Start the database
+```bash
+docker run --name gamestore-db -e POSTGRES_PASSWORD=<a-password> -e POSTGRES_DB=gamestore -p 5432:5432 -v gamestore-data:/var/lib/postgresql/data --restart unless-stopped -d postgres:17
+```
+
+- Use letters and numbers only for the password; `;`, `$` and quotes cause problems in connection strings and shells.
+- The data lives in the `gamestore-data` volume, so it survives the container being stopped or removed.
+- `--restart unless-stopped` starts the database again whenever Docker starts.
+- The password is only applied the first time the volume is created. To change it later, use `ALTER USER postgres PASSWORD '...';` in psql.
+
+### 2. Set the secrets and run
 ```bash
 git clone https://github.com/MustafaMahmood225/GameStore.Api.git
 cd GameStore.Api
+dotnet user-secrets set "ConnectionStrings:GameStore" "Host=localhost;Port=5432;Database=gamestore;Username=postgres;Password=<the same password>" --project GameStore.Api
 dotnet user-secrets set "Jwt:Key" "<a random string of at least 32 characters>" --project GameStore.Api
 dotnet user-secrets set "Admin:Username" "<the username you will register>" --project GameStore.Api
 dotnet run --project GameStore.Api
 ```
 
+- `ConnectionStrings:GameStore` is **required**. `appsettings.json` only holds the connection string without a password.
 - `Jwt:Key` is **required**. It signs the login tokens. The app refuses to start if it is missing
   or shorter than 32 bytes. One way to generate one: `openssl rand -base64 48`.
 - `Admin:Username` is optional. On startup, the user with this username is promoted to Admin.
-  Without it nobody can create, edit or delete games.
+  Without it nobody can create, edit or delete games. Register that user, then **restart the app**
+  so the promotion runs.
 - User secrets are stored outside the repo, so they are never committed.
 
-The database is created and migrated automatically on startup, and five genres are seeded
+The database tables are created by EF Core migrations automatically on startup, and five genres are seeded
 (Fighting, RPG, Platformer, Racing, Sports).
+
+If the app fails at startup with `Failed to connect to [::1]:5432`, the database isn't running:
+start Docker Desktop, then `docker start gamestore-db`.
 
 In Development, interactive API docs are available at `http://localhost:5250/scalar`.
 
@@ -38,16 +60,16 @@ In Development, interactive API docs are available at `http://localhost:5250/sca
 |---|---|---|---|---|
 | POST | /auth/register | Create an account (always role User) | None | 201 |
 | POST | /auth/login | Log in and get a JWT | None | 200, with `{ "token": "..." }` |
-| GET | /games | List games (paged, with optional search and filter, see below) | None | 200 |
+| GET | /games | List games (paged, with optional search, filter and sort, see below) | None | 200 |
 | GET | /games/{id} | Get one game | None | 200 |
 | POST | /games | Create a game | Admin | 201, with a `Location` header |
 | PUT | /games/{id} | Update a game | Admin | 204 |
 | DELETE | /games/{id} | Delete a game | Admin | 204 |
-| GET | /genres | List all genres | None | 200 |
+| GET | /genres | List all genres (cached for 10 minutes) | None | 200 |
 
 ### Listing games
 
-`GET /games` supports paging, searching and filtering through optional query parameters:
+`GET /games` supports paging, searching, filtering and sorting through optional query parameters:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -55,12 +77,15 @@ In Development, interactive API docs are available at `http://localhost:5250/sca
 | `pageSize` | int | 10 | Games per page. Limited to 1 to 50 |
 | `name` | text | none | Returns games whose name contains this text (not case-sensitive) |
 | `genreId` | int | none | Returns only games in this genre |
+| `sortBy` | text | Id order | `name` (A to Z), `releaseDate` (oldest first) or `price` (cheapest first). Not case-sensitive. Games with the same value are ordered by Id. Any other value uses the default order |
 
 The parameters can be combined:
 
 ```
-GET /games?name=mario&genreId=3&page=1&pageSize=5
+GET /games?name=mario&genreId=3&sortBy=price&page=1&pageSize=5
 ```
+
+`Name` and `ReleaseDate` are indexed, including a combined genre + release date index, so sorting stays fast on large tables.
 
 The response includes the games plus paging information:
 
@@ -77,6 +102,7 @@ The response includes the games plus paging information:
 ```
 
 `totalCount` and `totalPages` describe the results after filtering, not the whole table.
+A page past the last one returns an empty `items` list.
 
 ### Getting, creating and updating a game
 
@@ -179,7 +205,8 @@ dotnet test
 
 The tests in `GameStore.Api.Tests` cover `GamesService`: paging limits, name search, genre
 filtering, and the create, update and delete outcomes. Each test gets its own fresh in-memory
-SQLite database, so tests never touch `GameStore.db` or affect each other.
+SQLite database, so tests don't need Docker, never touch the PostgreSQL database, and never affect each other.
+Because they run on SQLite, PostgreSQL-specific behaviour (such as case-sensitive `LIKE`) is not covered by these tests.
 
 ## Project structure
 

@@ -44,6 +44,8 @@ GET http://localhost:5250/genres
 ###
 GET http://localhost:5250/games?sortBy=releaseDate
 ###
+GET http://localhost:5250/games?sortBy=price
+###
 GET http://localhost:5250/games?sortBy=name
 ###
 GET http://localhost:5250/games?genreId=3&sortBy=releaseDate

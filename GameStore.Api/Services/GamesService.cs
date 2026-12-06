@@ -26,12 +26,12 @@ namespace GameStore.Api.Services
 
             if (!string.IsNullOrWhiteSpace(name))// this will check if the name is not null or empty
             {
-                // WHY: EF.Functions.Like becomes SQL "LIKE". The % symbols mean "anything", so
-                // "%zel%" matches any name that contains "zel" anywhere. We use Like instead of
-                // game.Name.Contains(name) because on SQLite Like ignores upper/lower case for
-                // English letters, but Contains is case-sensitive. EF Core sends the pattern as
-                // a parameter, so user input can't inject SQL.
-                query = query.Where(game => EF.Functions.Like(game.Name, $"%{name}%"));
+                // WHY: EF.Functions.Like becomes SQL "LIKE". The % symbols mean "anything", so "%zel%"
+                // matches any name that contains "zel" anywhere. LIKE is case-sensitive on PostgreSQL,
+                // so both sides are lowercased (lower() in SQL), which works on SQLite tests too.
+                // EF Core sends the pattern as a parameter, so user input can't inject SQL.
+                name = name.ToLower();
+                query = query.Where(game => EF.Functions.Like(game.Name.ToLower(), $"%{name}%"));
             }
 
 
@@ -49,6 +49,7 @@ namespace GameStore.Api.Services
             {
                 "name" => query.OrderBy(game => game.Name).ThenBy(game => game.Id),
                 "releasedate" => query.OrderBy(game => game.ReleaseDate).ThenBy(game => game.Id),
+                "price" => query.OrderBy(game => game.Price).ThenBy(game => game.Id),
                 _ => query.OrderBy(game => game.Id) // default ordering by Id
             };
 
