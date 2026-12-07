@@ -164,6 +164,7 @@ namespace GameStore.Api.Tests
                 "Game 67",
                 _figthing.Id,
                 59.99m,
+                10,
                 new DateOnly(2000, 1, 1)));
 
             Assert.Equal(UpdateGameResult.NotFound, result); // should return NotFound because the game doesn't exist
@@ -176,6 +177,7 @@ namespace GameStore.Api.Tests
                 "Game 62",
                 123, // no genre with that Id
                 59.99m,
+                10,
                 new DateOnly(2000, 1, 1)));
 
             Assert.Null(result); // should return null because the genre doesn't exist
@@ -207,6 +209,7 @@ namespace GameStore.Api.Tests
                 "The Elder Scrolls IV Oblivion",
                 999, // no genre with that Id
                 59.99m,
+                10,
                 new DateOnly(2000, 1, 1)));
 
             Assert.Equal(UpdateGameResult.InvalidGenre, result); // should return InvalidGenre because the genre doesn't exist

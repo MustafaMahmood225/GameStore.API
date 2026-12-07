@@ -9,6 +9,7 @@
         string Name,
         string Genre,
         decimal Price,
-        DateOnly ReleaseDate
+        int Stock,
+        DateOnly ReleaseDate 
     );
 }

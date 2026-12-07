@@ -55,7 +55,7 @@ namespace GameStore.Api.Services
 
             var games = await orderedQuery
 
-            
+         
 
             // WHY: Page 1 skips 0 rows, page 2 skips pageSize rows, page 3 skips 2 * pageSize...
             .Skip((page - 1) * pageSize)
@@ -70,6 +70,7 @@ namespace GameStore.Api.Services
                     game.Name,
                     game.Genre!.Name,// The ! tells the compiler we know Genre won't be null here
                     game.Price,
+                    game.Stock,
                     game.ReleaseDate
             ))
         .AsNoTracking()// this will make query faster since program doesnt need to track this
@@ -101,7 +102,9 @@ namespace GameStore.Api.Services
                 game.Name,
                 game.GenreId,
                 game.Price,
+                game.Stock,
                 game.ReleaseDate
+                
             );
         }
         public async Task<GameDetailsDTO?> CreateGameAsync(CreateGameDTO newGame)
@@ -121,7 +124,8 @@ namespace GameStore.Api.Services
                 Name = newGame.Name,
                 GenreId = newGame.GenreId,
                 Price = newGame.Price,
-                ReleaseDate = newGame.ReleaseDate
+                ReleaseDate = newGame.ReleaseDate,
+                Stock = newGame.Stock
             };
 
             dbContext.Games.Add(game);// this line only tells EF Core that it needs to keep track of this
@@ -130,7 +134,7 @@ namespace GameStore.Api.Services
 
             logger.LogInformation("created game {GameName} (id={GameId})", game.Name, game.Id);
 
-            return new GameDetailsDTO(game.Id,game.Name,game.GenreId, game.Price, game.ReleaseDate);
+            return new GameDetailsDTO(game.Id,game.Name,game.GenreId, game.Price,game.Stock, game.ReleaseDate);
 
         }
 
@@ -156,6 +160,7 @@ namespace GameStore.Api.Services
             existingGame.GenreId = updatedGame.GenreId;
             existingGame.Price = updatedGame.Price;
             existingGame.ReleaseDate = updatedGame.ReleaseDate;
+            existingGame.Stock = updatedGame.Stock;
 
             await dbContext.SaveChangesAsync();
 

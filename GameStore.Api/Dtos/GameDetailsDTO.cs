@@ -9,6 +9,7 @@
         string Name,
         int GenreId, // only difference between this and gamedto is this returns int
         decimal Price,
+        int Stock,
         DateOnly ReleaseDate
     );
 }
