@@ -45,6 +45,9 @@ namespace GameStore.Api.Data.Migrations
                     b.Property<DateOnly>("ReleaseDate")
                         .HasColumnType("date");
 
+                    b.Property<int>("Stock")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name");
@@ -53,7 +56,10 @@ namespace GameStore.Api.Data.Migrations
 
                     b.HasIndex("GenreId", "ReleaseDate");
 
-                    b.ToTable("Games");
+                    b.ToTable("Games", t =>
+                        {
+                            t.HasCheckConstraint("CK_Games_Stock_NonNegative", "\"Stock\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("GameStore.Api.Models.Genre", b =>

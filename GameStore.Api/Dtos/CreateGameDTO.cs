@@ -7,6 +7,8 @@ namespace GameStore.Api.Dtos
     // string length will make the maximum number of chars be 50
     [Range(1,int.MaxValue)] int GenreId,
     [Range(0.01,1000)] decimal Price,
+    [Range(0, int.MaxValue)] int Stock,
     DateOnly ReleaseDate
+
     );
 } 

@@ -20,5 +20,7 @@
         public decimal Price { get;set;  }
 
         public DateOnly ReleaseDate { get; set; }
+
+        public int Stock { get; set; }
     }
 }

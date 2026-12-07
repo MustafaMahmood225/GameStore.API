@@ -73,6 +73,9 @@ namespace GameStore.Api.Data
                 .Property(user => user.Role)
                 .HasMaxLength(20)
                 .HasDefaultValue(Roles.User); // Set default role to "User"
+
+            modelBuilder.Entity<Game>()
+                .ToTable(table => table.HasCheckConstraint("CK_Games_Stock_NonNegative", "\"Stock\" >= 0")); // Add a check constraint to ensure Stock is non-negative
         }
     }
 }

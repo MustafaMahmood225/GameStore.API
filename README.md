@@ -92,7 +92,7 @@ The response includes the games plus paging information:
 ```json
 {
   "items": [
-    { "id": 8, "name": "Street Fighter II", "genre": "Fighting", "price": 14.99, "releaseDate": "1991-02-06" }
+    { "id": 8, "name": "Street Fighter II", "genre": "Fighting", "price": 14.99, "stock": 12, "releaseDate": "1991-02-06" }
   ],
   "page": 1,
   "pageSize": 10,
@@ -110,16 +110,17 @@ A page past the last one returns an empty `items` list.
 (`genreId`), while the list above shows the genre's **name** (`genre`):
 
 ```json
-{ "id": 8, "name": "Street Fighter II", "genreId": 1, "price": 14.99, "releaseDate": "1991-02-06" }
+{ "id": 8, "name": "Street Fighter II", "genreId": 1, "price": 14.99, "stock": 12, "releaseDate": "1991-02-06" }
 ```
 
 `POST /games` and `PUT /games/{id}` take this body:
 
 ```json
-{ "name": "Street Fighter II", "genreId": 1, "price": 14.99, "releaseDate": "1991-02-06" }
+{ "name": "Street Fighter II", "genreId": 1, "price": 14.99, "stock": 12, "releaseDate": "1991-02-06" }
 ```
 
 Rules: `name` is required and at most 50 characters, `price` must be between 0.01 and 1000,
+`stock` must be 0 or more (the database also enforces this with a check constraint; if it is left out it becomes 0),
 and `genreId` must be an existing genre.
 
 ## Authentication and roles

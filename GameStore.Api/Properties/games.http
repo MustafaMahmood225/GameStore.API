@@ -18,9 +18,10 @@ Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
 
 {
-  "name": "super mario bros wonder",
+  "name": "super mario bros",
   "genreId": 5,
   "price":59.99, 
+  "stock":5,
   "releaseDate": "2023-10-20"
 }
 ###
