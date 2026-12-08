@@ -63,3 +63,46 @@ GET http://localhost:5250/games?name=ze&genreId=2&page=1&pageSize=5
 ###
 GET http://localhost:5250/games?genreId=abc
 ###
+### D3e-1: happy path → 201
+POST http://localhost:5250/orders
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "items": [ { "gameId": 4, "quantity": 2 }, { "gameId": 5, "quantity": 1 } ] }
+
+### D3e-2: game doesn't exist → 400
+POST http://localhost:5250/orders
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "items": [ { "gameId": 99999, "quantity": 1 } ] }
+
+### D3e-3: not enough stock → 409
+POST http://localhost:5250/orders
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "items": [ { "gameId": 1, "quantity": 5 } ] }
+
+### D3e-4: same game twice, 1 + 2 copies but only 2 in stock → 409
+POST http://localhost:5250/orders
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "items": [ { "gameId": 1, "quantity": 1 }, { "gameId": 1, "quantity": 2 } ] }
+
+### D3e-5: quantity 0 inside an item → 400 (validation)
+POST http://localhost:5250/orders
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "items": [ { "gameId": 4, "quantity": 0 } ] }
+
+### D3e-6: empty list → 400 (validation)
+POST http://localhost:5250/orders
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "items": [] }
+
+###
