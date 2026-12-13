@@ -1,6 +1,7 @@
 ﻿using GameStore.Api.Dtos;
 using GameStore.Api.Services;
 using System.Security.Claims;
+using GameStore.Api.Auth;
 
 namespace GameStore.Api.Endpoints
 {
@@ -14,13 +15,13 @@ namespace GameStore.Api.Endpoints
             // POST /orders
             group.MapPost("/", async (CreateOrderDTO order, ClaimsPrincipal user, IOrdersService ordersService) => // claims principal is the user that is logged in
             {
-                // the token's "sub" claim arrives renamed as ClaimTypes.NameIdentifier
-                if (!int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                var userId = user.GetUserId();
+                if (userId is null)
                 {
                     return Results.Unauthorized();
                 }
 
-                var result = await ordersService.CreateOrderAsync(userId, order);
+                var result = await ordersService.CreateOrderAsync(userId.Value, order);
 
                 return result.Status switch
                 {
@@ -30,7 +31,7 @@ namespace GameStore.Api.Endpoints
                     _ => Results.Problem("An unexpected error occurred.")
                 };
             });
-            
+
         }
     }
 }
