@@ -67,5 +67,37 @@ namespace GameStore.Api.Services
             return new CreateOrderResult(CreateOrderStatus.Success, Order: orderDto);
 
         }
+        public async Task<List<OrderDTO>> GetOrdersAsync(int userId)
+        {
+            return await dbContext.Orders
+                .Where(order => order.UserId == userId)
+                .OrderByDescending(order => order.CreatedAt)
+                .ThenByDescending(order => order.Id)
+                .Select(order => new OrderDTO(
+                    order.Id,
+                    order.CreatedAt,
+                    order.Total,
+                    order.Items
+                    .OrderBy(item => item.Id) //lines in the order they were added, not by game id
+                    .Select(item => new OrderItemDTO(item.GameId, item.Game!.Name, item.Quantity, item.UnitPrice)).ToList()
+                ))
+                .AsNoTracking()
+                .ToListAsync();
+        }
+        public async Task<OrderDTO?> GetOrderByIdAsync(int userId, int orderId)
+        {
+            return await dbContext.Orders
+                .Where(order => order.UserId == userId && order.Id == orderId)
+                .Select(order => new OrderDTO(
+                    order.Id,
+                    order.CreatedAt,
+                    order.Total,
+                    order.Items
+                    .OrderBy(item => item.Id) //lines in the order they were added, not by game id
+                    .Select(item => new OrderItemDTO(item.GameId, item.Game!.Name, item.Quantity, item.UnitPrice)).ToList()
+                ))
+                .AsNoTracking()
+                .FirstOrDefaultAsync();
+        }
     }
 }
