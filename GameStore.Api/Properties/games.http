@@ -105,4 +105,51 @@ Authorization: Bearer {{login.response.body.$.token}}
 
 { "items": [] }
 
+### D4-1: my orders → 200, order 2
+GET http://localhost:5250/orders
+Authorization: Bearer {{login.response.body.$.token}}
+
+### D4-2: one of my orders → 200
+GET http://localhost:5250/orders/2
+Authorization: Bearer {{login.response.body.$.token}}
+
+### D4-3: an order that doesn't exist → 404
+GET http://localhost:5250/orders/999
+Authorization: Bearer {{login.response.body.$.token}}
+
+### D4-4: a new order → 201 with a Location header
+POST http://localhost:5250/orders
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "items": [ { "gameId": 4, "quantity": 1 } ] }
+
+### D4-5: my orders again → 2 orders, newest first
+GET http://localhost:5250/orders
+Authorization: Bearer {{login.response.body.$.token}}
+
+### D4-6: register a second user → 201
+POST http://localhost:5250/auth/register
+Content-Type: application/json
+
+{ "username": "tester2", "password": "{{password2}}" }
+
+### D4-7: log in as the second user
+# @name login2
+POST http://localhost:5250/auth/login
+Content-Type: application/json
+
+{ "username": "tester2", "password": "{{password2}}" }
+
+### D4-8: the second user's orders → 200, empty list
+GET http://localhost:5250/orders
+Authorization: Bearer {{login2.response.body.$.token}}
+
+### D4-9: the second user asks for YOUR order → 404
+GET http://localhost:5250/orders/2
+Authorization: Bearer {{login2.response.body.$.token}}
+
+### D4-10: no token → 401
+GET http://localhost:5250/orders
+
 ###
