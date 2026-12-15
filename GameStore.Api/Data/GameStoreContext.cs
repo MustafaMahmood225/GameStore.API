@@ -18,6 +18,10 @@ namespace GameStore.Api.Data
 
         public DbSet<User> Users => Set<User>();
 
+        public DbSet<Order> Orders => Set<Order>();
+
+        public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
         // WHY: OnModelCreating is where you describe how your C# classes map to database
         // columns. The Fluent API (the chained .Property(...).HasX() calls) is more powerful
         // than attributes and keeps database rules out of your model classes.
@@ -76,6 +80,37 @@ namespace GameStore.Api.Data
 
             modelBuilder.Entity<Game>()
                 .ToTable(table => table.HasCheckConstraint("CK_Games_Stock_NonNegative", "\"Stock\" >= 0")); // Add a check constraint to ensure Stock is non-negative
+
+            modelBuilder.Entity<Order>()
+                .Property(order => order.Total)
+                .HasPrecision(18, 2); // Set precision for TotalPrice in Orders
+
+            modelBuilder.Entity<OrderItem>()
+                .Property(orderItem => orderItem.UnitPrice)
+                .HasPrecision(18, 2); // Set precision for UnitPrice in OrderItem
+
+            modelBuilder.Entity<OrderItem>()
+                .ToTable(table => table.HasCheckConstraint("CK_OrderItems_Quantity_Positive", "\"Quantity\" > 0")); // Add a check constraint to ensure Quantity is positive
+
+            modelBuilder.Entity<OrderItem>()
+                .HasOne(orderItem => orderItem.Game)
+                .WithMany()
+                .HasForeignKey(orderItem => orderItem.GameId)
+                .OnDelete(DeleteBehavior.Restrict); // Prevent deletion of a Game if it is referenced by an OrderItem
+
+            modelBuilder.Entity<Order>()
+                .HasOne(order => order.User)
+                .WithMany()
+                .HasForeignKey(order => order.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Order>()
+               .HasMany(order => order.Items)
+               .WithOne(item => item.Order)
+               .HasForeignKey(item => item.OrderId)
+               .OnDelete(DeleteBehavior.Cascade); // deleting an order deletes its lines
+
+
         }
     }
 }

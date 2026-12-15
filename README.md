@@ -66,6 +66,9 @@ In Development, interactive API docs are available at `http://localhost:5250/sca
 | PUT | /games/{id} | Update a game | Admin | 204 |
 | DELETE | /games/{id} | Delete a game | Admin | 204 |
 | GET | /genres | List all genres (cached for 10 minutes) | None | 200 |
+| POST | /orders | Place an order | Logged in | 201, with a `Location` header |
+| GET | /orders | List your own orders, newest first | Logged in | 200 |
+| GET | /orders/{orderId} | Get one of your own orders | Logged in | 200 |
 
 ### Listing games
 
@@ -123,6 +126,33 @@ Rules: `name` is required and at most 50 characters, `price` must be between 0.0
 `stock` must be 0 or more (the database also enforces this with a check constraint; if it is left out it becomes 0),
 and `genreId` must be an existing genre.
 
+### Placing and viewing orders
+
+`POST /orders` takes the games and quantities:
+
+```json
+{ "items": [ { "gameId": 8, "quantity": 2 } ] }
+```
+
+and returns the new order:
+
+```json
+{
+  "id": 3,
+  "createdAt": "2026-12-15T09:05:43.893155Z",
+  "total": 29.98,
+  "items": [
+    { "gameId": 8, "gameName": "Street Fighter II", "quantity": 2, "unitPrice": 14.99 }
+  ]
+}
+```
+
+- The request has no prices and no user: prices come from the database and the user comes from the token, so neither can be faked.
+- Each game's price is copied into the order (`unitPrice`), so later price changes don't rewrite old orders.
+- Checking the stock, lowering it and saving the order happen in one transaction: either all of it is saved or none of it.
+- Rules: `items` must have at least one line, and each `quantity` must be at least 1.
+- `GET /orders` and `GET /orders/{orderId}` only ever return your own orders. Someone else's order returns 404, exactly like one that doesn't exist.
+
 ## Authentication and roles
 
 ### 1. Register
@@ -161,7 +191,7 @@ The API doesn't remember logins between requests, so the header is needed every 
 
 | Role | Can do |
 |---|---|
-| User | Read games and genres |
+| User | Read games and genres, place orders, and see their own orders |
 | Admin | Everything a User can, plus create, edit and delete games |
 
 The first Admin is set with the `Admin:Username` user secret (see Getting started). The role is
@@ -174,13 +204,17 @@ with the new role.
 |---|---|---|
 | A query value that isn't a number, e.g. `?genreId=abc` | 400 | Problem details JSON (`"title": "Invalid request"`) |
 | Broken JSON in a POST or PUT body | 400 | Problem details JSON (`"title": "Invalid request"`) |
-| A body rule is broken (empty name, name too long, price out of range, password too short) | 400 | Validation problem JSON with an `errors` list naming the field |
+| A body rule is broken (empty name, name too long, price out of range, password too short, quantity below 1, empty items list) | 400 | Validation problem JSON with an `errors` list naming the field |
 | `genreId` doesn't exist on POST or PUT | 400 | A message: `Genre with id X does not exist.` |
 | No token, or an invalid or expired one, on POST, PUT or DELETE `/games` | 401 | Empty |
 | Logged in, but not an Admin, on POST, PUT or DELETE `/games` | 403 | Empty |
 | Wrong username or password on login | 401 | Empty (the same for both, so usernames can't be guessed) |
 | Username already taken on register | 409 | A message: `user already exists` |
 | No game with that id on GET, PUT or DELETE | 404 | Problem details JSON |
+| `gameId` doesn't exist on POST `/orders` | 400 | A message: `Game with id X not found.` |
+| Not enough stock on POST `/orders` | 409 | A message: `Not enough stock for game <name>.` |
+| No token, or an invalid or expired one, on any `/orders` endpoint | 401 | Empty |
+| An order that doesn't exist, or belongs to someone else | 404 | Problem details JSON |
 
 The authorization check runs before the endpoint, so a User who sends `PUT /games/999` gets 403,
 not 404.
@@ -214,10 +248,10 @@ Because they run on SQLite, PostgreSQL-specific behaviour (such as case-sensitiv
 | Folder | Contains |
 |---|---|
 | `GameStore.Api/Endpoints` | Route definitions. They read the request and choose the status code |
-| `GameStore.Api/Auth` | JWT settings, `TokenService`, and the `Roles` and `Policies` names |
-| `GameStore.Api/Services` | `GamesService`: queries, rules and logging, with no HTTP code |
+| `GameStore.Api/Auth` | JWT settings, `TokenService`, the `Roles` and `Policies` names, and the GetUserId() helper |
+| `GameStore.Api/Services` | `GamesService` and `OrdersService`: queries, rules and logging, with no HTTP code |
 | `GameStore.Api/Dtos` | The shapes of request and response bodies |
-| `GameStore.Api/Models` | The database entities (`Game`, `Genre`, `User`) |
+| `GameStore.Api/Models` | The database entities (`Game`, `Genre`, `User`, `Order`, `OrderItem`) |
 | `GameStore.Api/Data` | The EF Core `DbContext`, migrations, seeding and the admin promotion |
 | `GameStore.Api/ExceptionHandlers` | Turns unreadable requests into 400 responses instead of 500 |
 | `GameStore.Api.Tests` | xUnit unit tests |

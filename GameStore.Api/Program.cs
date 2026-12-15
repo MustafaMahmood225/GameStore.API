@@ -60,6 +60,8 @@ builder.AddGameStoreDb();
 // - Singleton:  A single instance is created once and shared by everyone for the app's lifetime.
 builder.Services.AddScoped<IGamesService, GamesService>();
 
+builder.Services.AddScoped<IOrdersService, OrdersService>();
+
 builder.Services.AddSingleton<ITokenService, TokenService>();
 
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
@@ -128,6 +130,7 @@ if (app.Environment.IsDevelopment())
 app.MapGamesEndpoints();
 app.MapGenresEndpoints();
 app.MapAuthEndpoints();
+app.MapOrdersEndpoints();
 
 app.MigrateDb();
 
