@@ -175,4 +175,6 @@ Authorization: Bearer {{login2.response.body.$.token}}
 ### D5d-6: no token → 401
 POST http://localhost:5250/orders/3/cancel
 
-###
+### D5d-7: cancel YOUR order 3 (rollback test, then the final check)
+POST http://localhost:5250/orders/3/cancel
+Authorization: Bearer {{login.response.body.$.token}}
