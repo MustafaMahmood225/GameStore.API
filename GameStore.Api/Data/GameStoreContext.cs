@@ -110,6 +110,11 @@ namespace GameStore.Api.Data
                .HasForeignKey(item => item.OrderId)
                .OnDelete(DeleteBehavior.Cascade); // deleting an order deletes its lines
 
+            modelBuilder.Entity<Order>()
+                .Property(order => order.Status)
+                .HasConversion<string>() // Store enum as string in the database
+                .HasMaxLength(20); // Set max length for the Status column
+
 
         }
     }

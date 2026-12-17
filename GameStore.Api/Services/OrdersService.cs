@@ -60,6 +60,7 @@ namespace GameStore.Api.Services
             var orderDto = new OrderDTO(
                 order.Id,
                 order.CreatedAt,
+                order.Status,
                 order.Total,
                 order.Items.Select(i => new OrderItemDTO(i.GameId, games[i.GameId].Name, i.Quantity, i.UnitPrice)).ToList());
 
@@ -76,6 +77,7 @@ namespace GameStore.Api.Services
                 .Select(order => new OrderDTO(
                     order.Id,
                     order.CreatedAt,
+                    order.Status,
                     order.Total,
                     order.Items
                     .OrderBy(item => item.Id) //lines in the order they were added, not by game id
@@ -91,6 +93,7 @@ namespace GameStore.Api.Services
                 .Select(order => new OrderDTO(
                     order.Id,
                     order.CreatedAt,
+                    order.Status,
                     order.Total,
                     order.Items
                     .OrderBy(item => item.Id) //lines in the order they were added, not by game id
