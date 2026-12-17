@@ -152,4 +152,29 @@ Authorization: Bearer {{login2.response.body.$.token}}
 ### D4-10: no token → 401
 GET http://localhost:5250/orders
 
-###
+### D5d-1: cancel order 2 → 204
+POST http://localhost:5250/orders/2/cancel
+Authorization: Bearer {{login.response.body.$.token}}
+
+### D5d-2: order 2 now shows "status": "Cancelled"
+GET http://localhost:5250/orders/2
+Authorization: Bearer {{login.response.body.$.token}}
+
+### D5d-3: cancel it again → 409
+POST http://localhost:5250/orders/2/cancel
+Authorization: Bearer {{login.response.body.$.token}}
+
+### D5d-4: an order that doesn't exist → 404
+POST http://localhost:5250/orders/999/cancel
+Authorization: Bearer {{login.response.body.$.token}}
+
+### D5d-5: tester2 tries to cancel YOUR order 3 → 404
+POST http://localhost:5250/orders/3/cancel
+Authorization: Bearer {{login2.response.body.$.token}}
+
+### D5d-6: no token → 401
+POST http://localhost:5250/orders/3/cancel
+
+### D5d-7: cancel YOUR order 3 (rollback test, then the final check)
+POST http://localhost:5250/orders/3/cancel
+Authorization: Bearer {{login.response.body.$.token}}

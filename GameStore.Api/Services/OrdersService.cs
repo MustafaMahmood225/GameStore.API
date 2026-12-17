@@ -60,6 +60,7 @@ namespace GameStore.Api.Services
             var orderDto = new OrderDTO(
                 order.Id,
                 order.CreatedAt,
+                order.Status,
                 order.Total,
                 order.Items.Select(i => new OrderItemDTO(i.GameId, games[i.GameId].Name, i.Quantity, i.UnitPrice)).ToList());
 
@@ -76,6 +77,7 @@ namespace GameStore.Api.Services
                 .Select(order => new OrderDTO(
                     order.Id,
                     order.CreatedAt,
+                    order.Status,
                     order.Total,
                     order.Items
                     .OrderBy(item => item.Id) //lines in the order they were added, not by game id
@@ -91,6 +93,7 @@ namespace GameStore.Api.Services
                 .Select(order => new OrderDTO(
                     order.Id,
                     order.CreatedAt,
+                    order.Status,
                     order.Total,
                     order.Items
                     .OrderBy(item => item.Id) //lines in the order they were added, not by game id
@@ -98,6 +101,44 @@ namespace GameStore.Api.Services
                 ))
                 .AsNoTracking()
                 .FirstOrDefaultAsync();
+        }
+
+        public async Task<CancelOrderStatus> CancelOrderAsync(int userId, int orderId)
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync();
+            Order? order = await dbContext.Orders
+                .Include(order => order.Items)
+                .FirstOrDefaultAsync(order => order.UserId == userId && order.Id == orderId);
+
+            if (order == null)
+            {
+                logger.LogWarning("cancel order failed: order with id {OrderId} for user {UserId} was not found", orderId, userId);
+                return CancelOrderStatus.NotFound;
+            }
+
+            if (order.Status == OrderStatus.Cancelled)
+            {
+                logger.LogWarning("cancel order failed: order with id {OrderId} for user {UserId} is already cancelled", orderId, userId);
+                return CancelOrderStatus.AlreadyCancelled;
+            }
+
+            order.Status = OrderStatus.Cancelled;
+
+            await dbContext.SaveChangesAsync();
+
+            foreach (var item in order.Items)
+            {
+                await dbContext.Games
+                    .Where(game => game.Id == item.GameId)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(game => game.Stock, game => game.Stock + item.Quantity));
+            }
+
+            await transaction.CommitAsync();
+
+            logger.LogInformation("cancelled order {OrderId} for user {UserId}", orderId, userId);
+
+            return CancelOrderStatus.Success;
+
         }
     }
 }

@@ -69,6 +69,7 @@ In Development, interactive API docs are available at `http://localhost:5250/sca
 | POST | /orders | Place an order | Logged in | 201, with a `Location` header |
 | GET | /orders | List your own orders, newest first | Logged in | 200 |
 | GET | /orders/{orderId} | Get one of your own orders | Logged in | 200 |
+| POST | /orders/{orderId}/cancel | Cancel one of your own orders and return its stock | Logged in | 204 |
 
 ### Listing games
 
@@ -126,7 +127,7 @@ Rules: `name` is required and at most 50 characters, `price` must be between 0.0
 `stock` must be 0 or more (the database also enforces this with a check constraint; if it is left out it becomes 0),
 and `genreId` must be an existing genre.
 
-### Placing and viewing orders
+### Placing, viewing and cancelling orders
 
 `POST /orders` takes the games and quantities:
 
@@ -140,6 +141,7 @@ and returns the new order:
 {
   "id": 3,
   "createdAt": "2026-12-15T09:05:43.893155Z",
+  "status": "Placed",
   "total": 29.98,
   "items": [
     { "gameId": 8, "gameName": "Street Fighter II", "quantity": 2, "unitPrice": 14.99 }
@@ -150,6 +152,7 @@ and returns the new order:
 - The request has no prices and no user: prices come from the database and the user comes from the token, so neither can be faked.
 - Each game's price is copied into the order (`unitPrice`), so later price changes don't rewrite old orders.
 - Checking the stock, lowering it and saving the order happen in one transaction: either all of it is saved or none of it.
+- `POST /orders/{orderId}/cancel` marks the order `Cancelled` and puts its stock back, in one transaction. Cancelling it again returns 409.
 - Rules: `items` must have at least one line, and each `quantity` must be at least 1.
 - `GET /orders` and `GET /orders/{orderId}` only ever return your own orders. Someone else's order returns 404, exactly like one that doesn't exist.
 
@@ -213,6 +216,7 @@ with the new role.
 | No game with that id on GET, PUT or DELETE | 404 | Problem details JSON |
 | `gameId` doesn't exist on POST `/orders` | 400 | A message: `Game with id X not found.` |
 | Not enough stock on POST `/orders` | 409 | A message: `Not enough stock for game <name>.` |
+| Cancelling an order that is already cancelled | 409 | A message: `Order is already cancelled.` |
 | No token, or an invalid or expired one, on any `/orders` endpoint | 401 | Empty |
 | An order that doesn't exist, or belongs to someone else | 404 | Problem details JSON |
 
