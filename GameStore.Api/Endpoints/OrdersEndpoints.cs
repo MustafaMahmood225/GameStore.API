@@ -60,6 +60,26 @@ namespace GameStore.Api.Endpoints
                 return Results.Ok(order);
             }).WithName("GetOrder");
 
+            // POST /orders/{orderId}/cancel
+            group.MapPost("/{orderId}/cancel", async (int orderId, ClaimsPrincipal user, IOrdersService ordersService) =>
+            {
+                var userId = user.GetUserId();
+                if (userId is null)
+                {
+                    return Results.Unauthorized();
+                }
+
+                var status = await ordersService.CancelOrderAsync(userId.Value, orderId);
+
+                return status switch
+                {
+                    CancelOrderStatus.Success => Results.NoContent(),
+                    CancelOrderStatus.NotFound => Results.NotFound(),
+                    CancelOrderStatus.AlreadyCancelled => Results.Conflict("Order is already cancelled."),
+                    _ => Results.Problem("An unexpected error occurred.")
+                };
+            });
+
         }
     }
 }

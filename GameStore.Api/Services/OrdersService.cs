@@ -102,5 +102,43 @@ namespace GameStore.Api.Services
                 .AsNoTracking()
                 .FirstOrDefaultAsync();
         }
+
+        public async Task<CancelOrderStatus> CancelOrderAsync(int userId, int orderId)
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync();
+            Order? order = await dbContext.Orders
+                .Include(order => order.Items)
+                .FirstOrDefaultAsync(order => order.UserId == userId && order.Id == orderId);
+
+            if (order == null)
+            {
+                logger.LogWarning("cancel order failed: order with id {OrderId} for user {UserId} was not found", orderId, userId);
+                return CancelOrderStatus.NotFound;
+            }
+
+            if (order.Status == OrderStatus.Cancelled)
+            {
+                logger.LogWarning("cancel order failed: order with id {OrderId} for user {UserId} is already cancelled", orderId, userId);
+                return CancelOrderStatus.AlreadyCancelled;
+            }
+
+            order.Status = OrderStatus.Cancelled;
+
+            await dbContext.SaveChangesAsync();
+
+            foreach (var item in order.Items)
+            {
+                await dbContext.Games
+                    .Where(game => game.Id == item.GameId)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(game => game.Stock, game => game.Stock + item.Quantity));
+            }
+
+            await transaction.CommitAsync();
+
+            logger.LogInformation("cancelled order {OrderId} for user {UserId}", orderId, userId);
+
+            return CancelOrderStatus.Success;
+
+        }
     }
 }
