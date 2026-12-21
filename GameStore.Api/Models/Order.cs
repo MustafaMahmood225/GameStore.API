@@ -15,5 +15,6 @@
         public List<OrderItem> Items { get; set; } = [];
         // every new order will have a status of placed by default
         public OrderStatus Status { get; set; } = OrderStatus.Placed;
+        public uint Version { get; set; }
     }
 }

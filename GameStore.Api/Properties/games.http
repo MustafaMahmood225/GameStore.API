@@ -122,7 +122,7 @@ POST http://localhost:5250/orders
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
 
-{ "items": [ { "gameId": 1, "quantity": 1 } ] }
+{ "items": [ { "gameId": 5, "quantity": 1 } ] }
 
 ### D4-5: my orders again → 2 orders, newest first
 GET http://localhost:5250/orders

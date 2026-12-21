@@ -133,7 +133,15 @@ namespace GameStore.Api.Services
 
             order.Status = OrderStatus.Cancelled;
 
-            await dbContext.SaveChangesAsync();
+            try
+            {
+                await dbContext.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogWarning("cancel order failed: order with id {OrderId} for user {UserId} has been modified by another user", orderId, userId);
+                return CancelOrderStatus.AlreadyCancelled;
+            }
 
             foreach (var item in order.Items)
             {
