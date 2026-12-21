@@ -9,12 +9,19 @@ namespace GameStore.Api.Services
     {
         public async Task<CreateOrderResult> CreateOrderAsync(int userId, CreateOrderDTO newOrder)
         {
+            // the below will set a lock on the database until the transaction is committed,
+            // so that no other transaction can change the stock of the games in this order until this transaction is finished
+            await using var transaction = await dbContext.Database.BeginTransactionAsync();
+
             // Implementation for creating an order
             // every game id in the order should be checked if it exists and if there is enough stock
             var gameIds = newOrder.Items.Select(i => i.GameId).Distinct().ToList();
 
             // one query loads them all, and its tracked since stock changes
-            var games = await dbContext.Games.Where(game => gameIds.Contains(game.Id)).ToDictionaryAsync(game => game.Id);
+            // since LINQ does not support FOR UPDATE, we use FromSql to lock the rows for update
+            var games = await dbContext.Games.
+                FromSql($"SELECT * FROM \"Games\" WHERE \"Id\" = ANY({gameIds}) ORDER BY \"Id\" FOR UPDATE").
+                ToDictionaryAsync(g => g.Id);
 
             // if the count of games is not equal to the count of gameIds then one or more games were not found
             if (games.Count != gameIds.Count)
@@ -53,6 +60,8 @@ namespace GameStore.Api.Services
             // add the order to the database
             dbContext.Orders.Add(order);
             await dbContext.SaveChangesAsync();
+            // commit the transaction and remove the lock
+            await transaction.CommitAsync();
 
             logger.LogInformation("created order {OrderId} for user {UserId}", order.Id, userId);
 
