@@ -9,19 +9,18 @@ namespace GameStore.Api.Services
     {
         public async Task<CreateOrderResult> CreateOrderAsync(int userId, CreateOrderDTO newOrder)
         {
-            // the below will set a lock on the database until the transaction is committed,
-            // so that no other transaction can change the stock of the games in this order until this transaction is finished
+            // keeps the stock updates and the new order together: all saved, or none
             await using var transaction = await dbContext.Database.BeginTransactionAsync();
 
             // Implementation for creating an order
             // every game id in the order should be checked if it exists and if there is enough stock
             var gameIds = newOrder.Items.Select(i => i.GameId).Distinct().ToList();
 
-            // one query loads them all, and its tracked since stock changes
-            // since LINQ does not support FOR UPDATE, we use FromSql to lock the rows for update
-            var games = await dbContext.Games.
-                FromSql($"SELECT * FROM \"Games\" WHERE \"Id\" = ANY({gameIds}) ORDER BY \"Id\" FOR UPDATE").
-                ToDictionaryAsync(g => g.Id);
+            // one plain read for names, prices and to check the games exist; stock is changed by the UPDATE below
+            var games = await dbContext.Games
+                .Where(game => gameIds.Contains(game.Id))
+                .AsNoTracking()
+                .ToDictionaryAsync(game => game.Id);
 
             // if the count of games is not equal to the count of gameIds then one or more games were not found
             if (games.Count != gameIds.Count)
@@ -36,16 +35,20 @@ namespace GameStore.Api.Services
             var order = new Order { UserId = userId };
 
             // check if there is enough stock for each game in the order
-            foreach (var item in newOrder.Items)
+            foreach (var item in newOrder.Items.OrderBy(i => i.GameId))
             {
                 var game = games[item.GameId];
-                if (game.Stock < item.Quantity)
+
+                var updatedRows = await dbContext.Games
+                   .Where(g => g.Id == item.GameId && g.Stock >= item.Quantity)
+                   .ExecuteUpdateAsync(setters => setters.SetProperty(g => g.Stock, g => g.Stock - item.Quantity));
+                
+                if (updatedRows == 0)
                 {
-                    logger.LogWarning("order failed: not enough stock for game {GameId}. Requested {Requested}, available {Available}", game.Id, item.Quantity, game.Stock);
+                    logger.LogWarning("order failed: not enough stock for game {GameId}. Requested {Requested}", game.Id, item.Quantity);
                     return new CreateOrderResult(CreateOrderStatus.NotEnoughStock, null, $"Not enough stock for game {game.Name}.");
                 }
-                // reduce the stock
-                game.Stock -= item.Quantity;
+
                 // add the order item
                 order.Items.Add(new OrderItem
                 {
