@@ -115,7 +115,9 @@ namespace GameStore.Api.Data
                 .HasConversion<string>() // Store enum as string in the database
                 .HasMaxLength(20); // Set max length for the Status column
 
-
+            modelBuilder.Entity<Order>()
+                .Property(order => order.Version)
+                .IsRowVersion(); // Mark Version as a concurrency token for optimistic concurrency control
         }
     }
 }
