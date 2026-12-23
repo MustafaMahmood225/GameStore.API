@@ -151,8 +151,8 @@ and returns the new order:
 
 - The request has no prices and no user: prices come from the database and the user comes from the token, so neither can be faked.
 - Each game's price is copied into the order (`unitPrice`), so later price changes don't rewrite old orders.
-- Checking the stock, lowering it and saving the order happen in one transaction: either all of it is saved or none of it.
-- `POST /orders/{orderId}/cancel` marks the order `Cancelled` and puts its stock back, in one transaction. Cancelling it again returns 409.
+- Each game's stock is checked and lowered by one SQL `UPDATE` (`... WHERE "Stock" >= quantity`), so two buyers can never both get the last copy. The stock changes and the new order are saved in one transaction: all of it or none of it.
+- `POST /orders/{orderId}/cancel` marks the order `Cancelled` and puts its stock back, in one transaction. Cancelling it again returns 409, even when both cancels arrive at the same moment (PostgreSQL's `xmin` row version detects the clash).
 - Rules: `items` must have at least one line, and each `quantity` must be at least 1.
 - `GET /orders` and `GET /orders/{orderId}` only ever return your own orders. Someone else's order returns 404, exactly like one that doesn't exist.
 
@@ -194,7 +194,7 @@ The API doesn't remember logins between requests, so the header is needed every 
 
 | Role | Can do |
 |---|---|
-| User | Read games and genres, place orders, and see their own orders |
+| User | Read games and genres, place orders, and see and cancel their own orders |
 | Admin | Everything a User can, plus create, edit and delete games |
 
 The first Admin is set with the `Admin:Username` user secret (see Getting started). The role is
@@ -245,7 +245,8 @@ dotnet test
 The tests in `GameStore.Api.Tests` cover `GamesService`: paging limits, name search, genre
 filtering, and the create, update and delete outcomes. Each test gets its own fresh in-memory
 SQLite database, so tests don't need Docker, never touch the PostgreSQL database, and never affect each other.
-Because they run on SQLite, PostgreSQL-specific behaviour (such as case-sensitive `LIKE`) is not covered by these tests.
+Because they run on SQLite, PostgreSQL-specific behaviour (such as case-sensitive `LIKE`,
+row locks and the `xmin` version check on orders) is not covered by these tests.
 
 ## Project structure
 
