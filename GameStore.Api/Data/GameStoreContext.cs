@@ -118,6 +118,10 @@ namespace GameStore.Api.Data
             modelBuilder.Entity<Order>()
                 .Property(order => order.Version)
                 .IsRowVersion(); // Mark Version as a concurrency token for optimistic concurrency control
+
+            modelBuilder.Entity<Order>()
+                .HasIndex(order => new { order.UserId, order.IdempotencyKey }) // each user can use a key only once
+                .IsUnique(); // Ensure IdempotencyKey is unique across users to prevent duplicate orders with the same key
         }
     }
 }
