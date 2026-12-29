@@ -13,7 +13,7 @@ namespace GameStore.Api.Endpoints
             var group = app.MapGroup("/orders").RequireAuthorization();
 
             // POST /orders
-            group.MapPost("/", async (CreateOrderDTO order, ClaimsPrincipal user, IOrdersService ordersService) => // claims principal is the user that is logged in
+            group.MapPost("/", async (CreateOrderDTO order, ClaimsPrincipal user, IOrdersService ordersService, Guid? idempotencyKey) => // claims principal is the user that is logged in
             {
                 var userId = user.GetUserId();
                 if (userId is null)
@@ -21,7 +21,7 @@ namespace GameStore.Api.Endpoints
                     return Results.Unauthorized();
                 }
 
-                var result = await ordersService.CreateOrderAsync(userId.Value, order);
+                var result = await ordersService.CreateOrderAsync(userId.Value, order, idempotencyKey);
 
                 return result.Status switch
                 {
