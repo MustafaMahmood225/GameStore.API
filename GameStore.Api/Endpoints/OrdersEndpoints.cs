@@ -2,6 +2,7 @@
 using GameStore.Api.Services;
 using System.Security.Claims;
 using GameStore.Api.Auth;
+using Microsoft.AspNetCore.Mvc;
 
 namespace GameStore.Api.Endpoints
 {
@@ -13,7 +14,7 @@ namespace GameStore.Api.Endpoints
             var group = app.MapGroup("/orders").RequireAuthorization();
 
             // POST /orders
-            group.MapPost("/", async (CreateOrderDTO order, ClaimsPrincipal user, IOrdersService ordersService, Guid? idempotencyKey) => // claims principal is the user that is logged in
+            group.MapPost("/", async (CreateOrderDTO order, ClaimsPrincipal user, IOrdersService ordersService, [FromHeader(Name = "Idempotency-Key")]Guid? idempotencyKey) => // claims principal is the user that is logged in
             {
                 var userId = user.GetUserId();
                 if (userId is null)
