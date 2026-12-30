@@ -119,6 +119,7 @@ Authorization: Bearer {{login.response.body.$.token}}
 
 ### D4-4: a new order → 201 with a Location header
 POST http://localhost:5250/orders
+Idempotency-Key: 7f3c1e52-9a4b-4d0e-8c11-2b6f0a9d3e77
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.token}}
 
@@ -178,3 +179,10 @@ POST http://localhost:5250/orders/3/cancel
 ### D5d-7: cancel YOUR order 3 (rollback test, then the final check)
 POST http://localhost:5250/orders/3/cancel
 Authorization: Bearer {{login.response.body.$.token}}
+### D8 
+POST http://localhost:5250/orders
+Idempotency-Key: 7f3c1e52-9a4b-4d0e-8c11-2b6f0a9d3e77
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "items": [ { "gameId": 5, "quantity": 1 } ] }

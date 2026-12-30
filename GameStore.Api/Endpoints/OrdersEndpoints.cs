@@ -2,6 +2,7 @@
 using GameStore.Api.Services;
 using System.Security.Claims;
 using GameStore.Api.Auth;
+using Microsoft.AspNetCore.Mvc;
 
 namespace GameStore.Api.Endpoints
 {
@@ -13,7 +14,7 @@ namespace GameStore.Api.Endpoints
             var group = app.MapGroup("/orders").RequireAuthorization();
 
             // POST /orders
-            group.MapPost("/", async (CreateOrderDTO order, ClaimsPrincipal user, IOrdersService ordersService) => // claims principal is the user that is logged in
+            group.MapPost("/", async (CreateOrderDTO order, ClaimsPrincipal user, IOrdersService ordersService, [FromHeader(Name = "Idempotency-Key")]Guid? idempotencyKey) => // claims principal is the user that is logged in
             {
                 var userId = user.GetUserId();
                 if (userId is null)
@@ -21,13 +22,14 @@ namespace GameStore.Api.Endpoints
                     return Results.Unauthorized();
                 }
 
-                var result = await ordersService.CreateOrderAsync(userId.Value, order);
+                var result = await ordersService.CreateOrderAsync(userId.Value, order, idempotencyKey);
 
                 return result.Status switch
                 {
                     CreateOrderStatus.Success => Results.CreatedAtRoute("GetOrder", new { orderId = result.Order!.Id }, result.Order),
                     CreateOrderStatus.GameNotFound => Results.BadRequest(result.ErrorMessage),
                     CreateOrderStatus.NotEnoughStock => Results.Conflict(result.ErrorMessage),
+                    CreateOrderStatus.KeyReused => Results.UnprocessableEntity(result.ErrorMessage),
                     _ => Results.Problem("An unexpected error occurred.")
                 };
             });

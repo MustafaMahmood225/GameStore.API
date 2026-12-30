@@ -16,5 +16,7 @@
         // every new order will have a status of placed by default
         public OrderStatus Status { get; set; } = OrderStatus.Placed;
         public uint Version { get; set; }
+
+        public Guid? IdempotencyKey { get; set; } // optional property (?) to store the idempotency key for the order
     }
 }
