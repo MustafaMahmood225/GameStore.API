@@ -66,7 +66,7 @@ In Development, interactive API docs are available at `http://localhost:5250/sca
 | PUT | /games/{id} | Update a game | Admin | 204 |
 | DELETE | /games/{id} | Delete a game | Admin | 204 |
 | GET | /genres | List all genres (cached for 10 minutes) | None | 200 |
-| POST | /orders | Place an order | Logged in | 201, with a `Location` header |
+| POST | /orders | Place an order (optional `Idempotency-Key` header) | Logged in | 201, with a `Location` header |
 | GET | /orders | List your own orders, newest first | Logged in | 200 |
 | GET | /orders/{orderId} | Get one of your own orders | Logged in | 200 |
 | POST | /orders/{orderId}/cancel | Cancel one of your own orders and return its stock | Logged in | 204 |
@@ -152,6 +152,7 @@ and returns the new order:
 - The request has no prices and no user: prices come from the database and the user comes from the token, so neither can be faked.
 - Each game's price is copied into the order (`unitPrice`), so later price changes don't rewrite old orders.
 - Each game's stock is checked and lowered by one SQL `UPDATE` (`... WHERE "Stock" >= quantity`), so two buyers can never both get the last copy. The stock changes and the new order are saved in one transaction: all of it or none of it.
+- To retry safely, send an `Idempotency-Key` header with a new GUID for each order, and the same GUID when retrying it. A repeated key returns the first order instead of creating another, even when both requests arrive at the same moment. Keys are per user, and a failed order doesn't use up its key.
 - `POST /orders/{orderId}/cancel` marks the order `Cancelled` and puts its stock back, in one transaction. Cancelling it again returns 409, even when both cancels arrive at the same moment (PostgreSQL's `xmin` row version detects the clash).
 - Rules: `items` must have at least one line, and each `quantity` must be at least 1.
 - `GET /orders` and `GET /orders/{orderId}` only ever return your own orders. Someone else's order returns 404, exactly like one that doesn't exist.
