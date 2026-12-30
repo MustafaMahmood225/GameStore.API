@@ -29,6 +29,7 @@ namespace GameStore.Api.Endpoints
                     CreateOrderStatus.Success => Results.CreatedAtRoute("GetOrder", new { orderId = result.Order!.Id }, result.Order),
                     CreateOrderStatus.GameNotFound => Results.BadRequest(result.ErrorMessage),
                     CreateOrderStatus.NotEnoughStock => Results.Conflict(result.ErrorMessage),
+                    CreateOrderStatus.KeyReused => Results.UnprocessableEntity(result.ErrorMessage),
                     _ => Results.Problem("An unexpected error occurred.")
                 };
             });

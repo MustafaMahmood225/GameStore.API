@@ -17,6 +17,13 @@ namespace GameStore.Api.Services
 
                 if (existingOrder is not null)
                 {
+                    if (!HasSameItems(newOrder, existingOrder))
+                    {
+                        logger.LogWarning("order failed: idempotency key {IdempotencyKey} was already used for order {OrderId}", idempotencyKey, existingOrder.Id);
+
+                        return new CreateOrderResult(CreateOrderStatus.KeyReused, null, $"Idempotency key {idempotencyKey} was reused with different order items.");
+                    }
+
                     logger.LogInformation("found existing order {OrderId} for user {UserId} with idempotency key {IdempotencyKey}", existingOrder.Id, userId, idempotencyKey);
 
                     return new CreateOrderResult(CreateOrderStatus.Success, Order: existingOrder);
@@ -83,7 +90,14 @@ namespace GameStore.Api.Services
                 {
                     throw;
                 }
-                
+
+                if (!HasSameItems(newOrder, existingOrder))
+                {
+                    logger.LogWarning("order failed: idempotency key {IdempotencyKey} was already used for order {OrderId}", idempotencyKey, existingOrder.Id);
+
+                    return new CreateOrderResult(CreateOrderStatus.KeyReused, null, $"Idempotency key {idempotencyKey} was reused with different order items.");
+                }
+
                 logger.LogInformation("Duplicate request at the same moment, returning order {OrderId} for user {UserId}", existingOrder.Id, userId);
 
                 return new CreateOrderResult(CreateOrderStatus.Success, Order: existingOrder);
@@ -212,6 +226,14 @@ namespace GameStore.Api.Services
                 return null;
             }
             return await GetOrderByIdAsync(userId, orderId.Value);
+        }
+
+        private static bool HasSameItems(CreateOrderDTO newOrder, OrderDTO existingOrder)
+        {
+            var requested = newOrder.Items.Select(i => (i.GameId, i.Quantity)).Order();
+            var existing = existingOrder.Items.Select(i => (i.GameId, i.Quantity)).Order();
+
+            return requested.SequenceEqual(existing); // this will compare the new and existing order items for equality, ignoring the order of the items in the list
         }
     }
 }

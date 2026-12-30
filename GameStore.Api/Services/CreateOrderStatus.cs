@@ -4,6 +4,7 @@
     {
         Success,
         GameNotFound,
-        NotEnoughStock
+        NotEnoughStock,
+        KeyReused
     }
 }
